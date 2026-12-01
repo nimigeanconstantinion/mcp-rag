@@ -1,0 +1,77 @@
+name: build-push
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mcp-rag-starter/**"
+      - "!mcp-rag-starter/prod/**"
+      - "!**/*.md"
+
+permissions:
+  contents: write
+
+# One run at a time, so two pushes do not race on the deploy commit
+concurrency:
+  group: build-push
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/shop-mcp
+  COMPOSE_FILE: mcp-rag-starter/prod/docker-compose.yml
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # arm64 runtime stage runs RUN commands (useradd), so it needs emulation
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: mcp-rag-starter
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Pin the image tag in the prod compose file
+        id: pin
+        run: |
+          if [ ! -f "$COMPOSE_FILE" ]; then
+            echo "::warning::$COMPOSE_FILE not found, skipping the deploy commit"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! grep -Eq '^[[:space:]]*image:[[:space:]]*[^[:space:]]*/shop-mcp(:[^[:space:]]*)?[[:space:]]*$' "$COMPOSE_FILE"; then
+            echo "::error::No 'image: <user>/shop-mcp[:tag]' line in $COMPOSE_FILE"
+            exit 1
+          fi
+          sed -E -i "s#^([[:space:]]*image:[[:space:]]*)[^[:space:]]*/shop-mcp(:[^[:space:]]*)?[[:space:]]*\$#\1${IMAGE}:${GITHUB_SHA}#" "$COMPOSE_FILE"
+          if git diff --quiet -- "$COMPOSE_FILE"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit the new tag
+        if: steps.pin.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$COMPOSE_FILE"
+          git commit -m "chore(deploy): use image ${GITHUB_SHA::7} [skip ci]"
+          # main may have moved while the image was building
+          git pull --rebase origin main
+          git push origin HEAD:main

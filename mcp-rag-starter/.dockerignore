@@ -1,15 +1,29 @@
+# Build output and IDE files
 target/
 .idea/
 .vscode/
-.claude/
+*.iml
+
+# Maven wrapper (the image uses the Maven from the build stage)
 .mvn/
 mvnw
 mvnw.cmd
-*.iml
+
+# Claude / MCP client config and local dev helpers
+.claude/
+.mcp.json
+local/
+probe-mcp.sh
+
+# Git and secrets
 .git
 .gitignore
+.gitattributes
 .env
 .env.*
+
+# Container files and docs
 docker-compose*.yml
 Dockerfile
+.dockerignore
 *.md

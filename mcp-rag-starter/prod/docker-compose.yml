@@ -1,0 +1,5 @@
+# Production stack on EC2. CI (.github/workflows/build-push.yml) rewrites the
+# app image tag to the commit sha after each push to main.
+services:
+  app:
+    image: nimigeanconstantinion/shop-mcp:latest

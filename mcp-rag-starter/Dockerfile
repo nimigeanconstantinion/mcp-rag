@@ -1,5 +1,9 @@
-# ---- build stage: Maven + JDK 17 ----
-FROM maven:3.9-eclipse-temurin-17 AS build
+# syntax=docker/dockerfile:1
+
+# ---- build stage: Maven 3.9 + JDK 17 ----
+# Runs on the builder's native platform: the jar is platform-independent,
+# so a multi-arch build compiles once instead of running Maven under emulation.
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
 
 # Dependencies first, so they stay cached while only the sources change
@@ -10,7 +14,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests \
  && cp target/*.jar app.jar
 
-# ---- runtime stage: JRE 17 on Ubuntu noble ----
+# ---- runtime stage: JRE 17 on Ubuntu noble (amd64 / arm64) ----
 FROM eclipse-temurin:17-jre-noble
 WORKDIR /app
 
