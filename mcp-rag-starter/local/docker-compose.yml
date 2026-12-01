@@ -16,5 +16,39 @@ services:
       timeout: 5s
       retries: 20
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: start-dev --import-realm --http-port 8180
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin # guard:allow - local dev only
+    ports:
+      - "8180:8180"
+      # The backend shares this network namespace, so its port is published here
+      - "8082:8082"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8180 && printf 'GET /realms/shop/.well-known/openid-configuration HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  backend:
+    build: ..
+    image: online-shop-api:local
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/online_shop_spring?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/shop
+      SHOW_SQL: "false"
+    # Tokens carry iss=http://localhost:8180/realms/shop and McpServerOAuth2Configurer resolves
+    # the issuer at startup, so the backend must reach Keycloak on its own localhost:8180
+    network_mode: service:keycloak
+    depends_on:
+      mysql:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
 volumes:
   mysql-data:

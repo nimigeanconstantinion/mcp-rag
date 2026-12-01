@@ -1,0 +1,100 @@
+{
+  "realm": "shop",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      { "name": "USER_READ" },
+      { "name": "USER_WRITE" },
+      { "name": "PRODUCT_READ" },
+      { "name": "PRODUCT_WRITE" },
+      { "name": "ORDER_READ" },
+      { "name": "ORDER_WRITE" },
+      { "name": "ORDER_DETAILS_READ" },
+      { "name": "ORDER_DETAILS_WRITE" },
+      { "name": "PERMISSION_READ" },
+      { "name": "PERMISSION_WRITE" }
+    ]
+  },
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@example.com",
+      "firstName": "Admin",
+      "lastName": "Shop",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "admin1234", "temporary": false }
+      ],
+      "realmRoles": [
+        "USER_READ",
+        "USER_WRITE",
+        "PRODUCT_READ",
+        "PRODUCT_WRITE",
+        "ORDER_READ",
+        "ORDER_WRITE",
+        "ORDER_DETAILS_READ",
+        "ORDER_DETAILS_WRITE",
+        "PERMISSION_READ",
+        "PERMISSION_WRITE"
+      ]
+    },
+    {
+      "username": "ana",
+      "email": "ana.pop@example.com",
+      "firstName": "Ana",
+      "lastName": "Pop",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "customer1234", "temporary": false }
+      ],
+      "realmRoles": [
+        "PRODUCT_READ",
+        "ORDER_READ",
+        "ORDER_WRITE",
+        "ORDER_DETAILS_READ",
+        "ORDER_DETAILS_WRITE"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "claude-code",
+      "name": "Claude Code",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:33418/callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

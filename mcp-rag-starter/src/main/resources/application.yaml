@@ -25,6 +25,11 @@ spring:
     open-in-view: false
   liquibase:
     enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/shop}
   ai:
     mcp:
       server:

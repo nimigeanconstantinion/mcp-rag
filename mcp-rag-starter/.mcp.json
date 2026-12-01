@@ -2,7 +2,11 @@
   "mcpServers": {
     "shop": {
       "type": "http",
-      "url": "http://localhost:8082/mcp"
+      "url": "http://localhost:8082/mcp",
+      "oauth": {
+        "clientId": "claude-code",
+        "callbackPort": 33418
+      }
     }
   }
 }
