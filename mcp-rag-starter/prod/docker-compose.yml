@@ -2,4 +2,4 @@
 # app image tag to the commit sha after each push to main.
 services:
   app:
-    image: nimigeanconstantinion/shop-mcp:latest
+    image: ion21/shop-mcp:e6a530722e23e238e95fc49aa5ddf36b0962d510
